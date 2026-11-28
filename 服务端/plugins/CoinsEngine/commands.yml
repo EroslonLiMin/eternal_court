@@ -1,0 +1,73 @@
+Commands:
+  balance:
+    IsFallback: true
+    Children:
+      Enabled: true
+      Aliases: balance
+    Dedicated:
+      Enabled: true
+      Aliases: balance,bal
+  pay:
+    IsFallback: false
+    Children:
+      Enabled: true
+      Aliases: pay,send
+    Dedicated:
+      Enabled: true
+      Aliases: pay
+  payments:
+    IsFallback: false
+    Children:
+      Enabled: true
+      Aliases: payments
+    Dedicated:
+      Enabled: true
+      Aliases: paytoggle
+  top:
+    IsFallback: false
+    Children:
+      Enabled: true
+      Aliases: top
+    Dedicated:
+      Enabled: true
+      Aliases: balancetop,baltop
+  add:
+    IsFallback: false
+    Children:
+      Enabled: true
+      Aliases: give
+    Dedicated:
+      Enabled: false
+      Aliases: addmoney
+  addall:
+    IsFallback: false
+    Children:
+      Enabled: true
+      Aliases: giveall
+    Dedicated:
+      Enabled: false
+      Aliases: addmoneyall
+  set:
+    IsFallback: false
+    Children:
+      Enabled: true
+      Aliases: set
+    Dedicated:
+      Enabled: false
+      Aliases: setmoney
+  remove:
+    IsFallback: false
+    Children:
+      Enabled: true
+      Aliases: take,remove
+    Dedicated:
+      Enabled: false
+      Aliases: takemoney
+  exchange:
+    IsFallback: false
+    Children:
+      Enabled: true
+      Aliases: exchange
+    Dedicated:
+      Enabled: false
+      Aliases: exchange

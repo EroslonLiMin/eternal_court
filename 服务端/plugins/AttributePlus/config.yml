@@ -1,0 +1,25 @@
+#玩家登录时属性初始化延迟(20=1秒)
+#初始化时会同步生命&刷新玩家属性,并触发 AttrPlayerInitializeEvent 玩家初始化事件(3.3.1.2)
+player-attribute-init-delay: 50
+
+#属性自定义计算公式(关闭后 attribute.yml 中 formula 将失效)
+attribute-custom-formula: true
+
+#异常数据包检测
+check-packets:
+  #快速关闭
+  fast-close: true
+  #快速切换
+  fast-toggle: true
+
+#数据储存设置
+#用于储存玩家离线时的生命力并在登录服务器时恢复
+#修复部分服务器玩家满血退出重登不满血问题
+sql:
+  #关闭则将数据储存至本地
+  enable: false
+  host: localhost
+  port: 3306
+  user: root
+  password: asd123123
+  database: attributeplus

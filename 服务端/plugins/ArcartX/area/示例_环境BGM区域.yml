@@ -1,0 +1,14 @@
+# ArcartX 区域环境 BGM 切换示例（仅作模板参考，未激活真实坐标）
+# 实际使用时可在游戏内用 /a area tool 框选主城/地牢/Boss房后修改 enter/leave 即可
+world: "world"
+x1: 99990
+y1: 0
+z1: 99990
+x2: 99999
+y2: 255
+z2: 99999
+priority: 10
+enter:
+  - 切换环境BGM{env = boss}
+leave:
+  - 切换环境BGM{env = lobby}

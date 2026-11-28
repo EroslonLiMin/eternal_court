@@ -1,0 +1,203 @@
+#####################################################################
+# 《永续王庭》环境 BGM 调度系统（基于 ArcartX v2 原生脚本）
+#
+# 音频文件存放位置（客户端）：
+#   客户端/.minecraft/versions/永续王庭客户端/resourcepacks/ArcartX/resource/sounds/bgm/
+#
+# 音频格式要求（ArcartX 官方硬性要求）：
+#   1. 必须为标准 .ogg (Ogg Vorbis, 推荐 44100Hz) 格式，不支持 .ncm / .mp3 / .flac
+#   2. 文件名请严格使用纯英文/下划线（无中文、无空格、无逗号），与下方配置一一对应：
+#      - vetur_frosti.ogg             (Alexander Nakarada - Vetur Frosti)
+#      - leyndell_royal_capital.ogg   (北村友香 - Leyndell, Royal Capital)
+#      - firelink_shrine.ogg          (北村友香,KOKIA - Firelink Shrine)
+#      - roundtable_hold.ogg          (齋藤司 - Roundtable Hold)
+#
+# 可在 area/*.yml 或自研插件中调用的脚本：
+#   - 切换环境BGM{env = lobby}     # 切换到指定环境曲库（lobby/manor/dungeon/boss/default）
+#   - 下一首BGM                    # 立即随机切到当前环境的下一首
+#   - 停止BGM                      # 立即停止播放并取消自动轮播
+#####################################################################
+
+# 1. 进服且 ArcartX 客户端初始化完成 -> 按当前世界自动开播对应环境 BGM
+BGM_进服自动播放:
+  type: "event"
+  target: "priv.seventeen.artist.arcartx.event.client.ClientInitializedEvent$End"
+  script: |
+    var player = event.getPlayer();
+    var System = Java.type("java.lang.System");
+    var ConcurrentHashMap = Java.type("java.util.concurrent.ConcurrentHashMap");
+    var Runnable = Java.type("java.lang.Runnable");
+
+    // 共享全局管理器（跨事件与普通脚本共享）
+    var props = System.getProperties();
+    var mgr = props.get("eternalcourt.bgm.manager");
+    if (mgr == null) {
+        mgr = new ConcurrentHashMap();
+        mgr.put("tasks", new ConcurrentHashMap());
+        mgr.put("envs", new ConcurrentHashMap());
+        mgr.put("lastTrack", new ConcurrentHashMap());
+        props.put("eternalcourt.bgm.manager", mgr);
+    }
+
+    // 默认 4 首随机曲库（sec 为曲目大致时长秒数，转出 .ogg 后可按实际秒数微调）
+    var DEFAULT_POOL = [
+        { path: "sounds/bgm/vetur_frosti.ogg",           sec: 220, name: "Vetur Frosti" },
+        { path: "sounds/bgm/leyndell_royal_capital.ogg", sec: 210, name: "Leyndell, Royal Capital" },
+        { path: "sounds/bgm/firelink_shrine.ogg",        sec: 190, name: "Firelink Shrine" },
+        { path: "sounds/bgm/roundtable_hold.ogg",        sec: 155, name: "Roundtable Hold" }
+    ];
+
+    // 多环境曲库映射：目前全部共享 DEFAULT_POOL，后续只需给 lobby/manor/dungeon/boss 替换为各自曲单即可
+    var POOLS = {
+        "default": DEFAULT_POOL,
+        "lobby":   DEFAULT_POOL,
+        "manor":   DEFAULT_POOL,
+        "dungeon": DEFAULT_POOL,
+        "boss":    DEFAULT_POOL
+    };
+
+    // 世界名 -> 默认环境映射
+    function resolveWorldEnv(worldName) {
+        if (worldName === "manor_world") return "manor";
+        if (worldName === "dungeon_world") return "dungeon";
+        if (worldName === "world") return "lobby";
+        return "default";
+    }
+
+    var plugin = Bukkit.static.getPluginManager().getPlugin("ArcartX");
+    var tasks = mgr.get("tasks");
+    var envs = mgr.get("envs");
+    var lastTrack = mgr.get("lastTrack");
+
+    function stopFor(p) {
+        var uid = p.getUniqueId().toString();
+        var oldTask = tasks.remove(uid);
+        if (oldTask != null) {
+            try { oldTask.cancel(); } catch (e) {}
+        }
+        var axp = ArcartXAPI.static.getEntityManager().getPlayer(p);
+        if (axp != null) {
+            axp.parseAria("Sound.removeNamed('ec_bgm')");
+        }
+    }
+
+    function playNext(p, envName) {
+        if (!p.isOnline()) {
+            stopFor(p);
+            return;
+        }
+        var uid = p.getUniqueId().toString();
+        var pool = POOLS[envName] || POOLS["default"];
+        if (!pool || pool.length === 0) return;
+
+        // 随机选曲，尽量避免与上一首重复
+        var prev = lastTrack.get(uid);
+        var idx = Math.floor(Math.random() * pool.length);
+        if (pool.length > 1 && pool[idx].path === prev) {
+            idx = (idx + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
+        }
+        var track = pool[idx];
+        lastTrack.put(uid, track.path);
+        envs.put(uid, envName);
+
+        // 先停止旧命名音效防止叠音，再播放新曲
+        var oldTask = tasks.remove(uid);
+        if (oldTask != null) {
+            try { oldTask.cancel(); } catch (e) {}
+        }
+        var axp = ArcartXAPI.static.getEntityManager().getPlayer(p);
+        if (axp != null) {
+            var keepTicks = (track.sec + 5) * 20;
+            axp.parseAria("Sound.removeNamed('ec_bgm'); Sound.named('" + track.path + "', 1.0, " + keepTicks + ", 'ec_bgm')");
+        }
+
+        // 到点自动轮播下一首（曲长 + 2 秒自然缓冲）
+        var delayTicks = (track.sec + 2) * 20;
+        var nextTask = Bukkit.static.getScheduler().runTaskLater(plugin, new Runnable({
+            run: function() {
+                if (p.isOnline() && envs.get(uid) === envName) {
+                    playNext(p, envName);
+                }
+            }
+        }), delayTicks);
+        tasks.put(uid, nextTask);
+    }
+
+    // 挂载控制函数到全局表，供其他事件/区域脚本直接调用
+    mgr.put("playEnv", function(p, envName, forceSwitch) {
+        var uid = p.getUniqueId().toString();
+        var curEnv = envs.get(uid);
+        var curPool = POOLS[curEnv] || POOLS["default"];
+        var newPool = POOLS[envName] || POOLS["default"];
+        // 如果曲库引用完全相同且正在播且未强制切歌，保持当前播放不打断
+        if (!forceSwitch && tasks.containsKey(uid) && curPool === newPool) {
+            envs.put(uid, envName);
+            return;
+        }
+        playNext(p, envName);
+    });
+    mgr.put("stop", stopFor);
+    mgr.put("resolveWorldEnv", resolveWorldEnv);
+
+    // 延迟 2 秒（40 ticks）起播，确保客户端刚进世界渲染平稳
+    var targetEnv = resolveWorldEnv(player.getWorld().getName());
+    Bukkit.static.getScheduler().runTaskLater(plugin, new Runnable({
+        run: function() {
+            if (player.isOnline()) {
+                mgr.get("playEnv")(player, targetEnv, true);
+            }
+        }
+    }), 40);
+
+# 2. 切换世界自动切换环境 BGM（如主城 world <-> 庄园 manor_world <-> 地牢 dungeon_world）
+BGM_切换世界检测:
+  type: "event"
+  target: "org.bukkit.event.player.PlayerChangedWorldEvent"
+  script: |
+    var player = event.getPlayer();
+    var mgr = Java.type("java.lang.System").getProperties().get("eternalcourt.bgm.manager");
+    if (mgr != null && mgr.get("playEnv") != null) {
+        var envName = mgr.get("resolveWorldEnv")(player.getWorld().getName());
+        mgr.get("playEnv")(player, envName, false);
+    }
+
+# 3. 玩家离线自动清理切歌定时任务，防止内存泄漏
+BGM_离线清理:
+  type: "event"
+  target: "org.bukkit.event.player.PlayerQuitEvent"
+  script: |
+    var player = event.getPlayer();
+    var mgr = Java.type("java.lang.System").getProperties().get("eternalcourt.bgm.manager");
+    if (mgr != null && mgr.get("stop") != null) {
+        mgr.get("stop")(player);
+        mgr.get("envs").remove(player.getUniqueId().toString());
+    }
+
+# 4. 普通脚本：在 area/*.yml 区域配置中调用 -> 切换环境BGM{env = boss}
+切换环境BGM:
+  type: "normal"
+  script: |
+    var envName = args.getString("env");
+    var mgr = Java.type("java.lang.System").getProperties().get("eternalcourt.bgm.manager");
+    if (mgr != null && mgr.get("playEnv") != null) {
+        mgr.get("playEnv")(player, envName, true);
+    }
+
+# 5. 普通脚本：立即随机切下一首 -> 下一首BGM
+下一首BGM:
+  type: "normal"
+  script: |
+    var mgr = Java.type("java.lang.System").getProperties().get("eternalcourt.bgm.manager");
+    if (mgr != null && mgr.get("playEnv") != null) {
+        var curEnv = mgr.get("envs").get(player.getUniqueId().toString()) || "default";
+        mgr.get("playEnv")(player, curEnv, true);
+    }
+
+# 6. 普通脚本：手动停止 BGM -> 停止BGM
+停止BGM:
+  type: "normal"
+  script: |
+    var mgr = Java.type("java.lang.System").getProperties().get("eternalcourt.bgm.manager");
+    if (mgr != null && mgr.get("stop") != null) {
+        mgr.get("stop")(player);
+    }

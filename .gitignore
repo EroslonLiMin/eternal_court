@@ -1,0 +1,24 @@
+# 忽略客户端目录（仅管理服务端与文档）
+客户端/
+
+# 服务端自动生成/可重建运行缓存
+服务端/libraries/
+服务端/libs/
+服务端/cache/
+服务端/versions/
+服务端/assets/
+服务端/logs/
+服务端/crash-reports/
+服务端/.paper-remapped/
+服务端/plugins/.paper-remapped/
+服务端/plugins/.blink-shared/
+
+# 锁文件与临时文件
+**/session.lock
+**/*.lck
+**/*.log
+**/*.log.gz
+**/*.tmp
+*.bak
+.DS_Store
+Thumbs.db
