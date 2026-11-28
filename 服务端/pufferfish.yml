@@ -6,13 +6,13 @@ info:
   version: '1.0'
 sentry-dsn: ''
 allow-end-crystal-respawn: true
-inactive-goal-selector-throttle: false
+inactive-goal-selector-throttle: true
 enable-suffocation-optimization: true
 # Optimizes entity brains when
 # they're far away from the player
 dab:
-  enabled: false
-  start-distance: 12
+  enabled: true
+  start-distance: 20
   max-tick-freq: 20
   activation-dist-mod: 8
   blacklisted-entities: []

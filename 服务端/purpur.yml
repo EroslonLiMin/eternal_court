@@ -181,7 +181,7 @@ settings:
     minecraft:gray_bed:
       distance: 0.5
   fix-network-serialized-items-in-creative: false
-  use-alternate-keepalive: false
+  use-alternate-keepalive: true
   tps-catchup: true
   server-mod-name: Purpur
   fix-projectile-looting-transfer: false
