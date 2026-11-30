@@ -10,7 +10,7 @@ Minecraft Java 1.20.1 群组服项目。Velocity 负责登录和选区，两台 
 | --- | --- |
 | `src/eternalcourt-gate-client` | Gradle 拉取 Fabric 和 Minecraft 依赖 |
 | `src/eternalcourt-gate-proxy` | `cluster/proxy/velocity.jar`、`cluster/proxy/plugins/limboapi-1.1.26.jar` |
-| `src/eternalcourt-vault` | `cluster/servers/zone-a/plugins/PlaceholderAPI-2.11.5.jar`、`cluster/servers/zone-a/plugins/ArcartX-2.10.100.jar`、`cluster/downloads/overture-1.0.3.jar` |
+| `src/eternalcourt-vault` | `cluster/servers/zone-a/plugins/` 下的 `PlaceholderAPI-2.11.5.jar`、`ArcartX-2.10.100.jar`、`overture-1.0.3.jar` |
 
 从原发布渠道或项目部署备份取得本地编译依赖，按表中路径放置。其余运行组件、版本和校验值见[双端组件清单](docs/06a-双端复审组件清单.md)。
 
