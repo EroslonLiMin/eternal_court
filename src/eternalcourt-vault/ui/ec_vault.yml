@@ -1,0 +1,2053 @@
+# Shared coordinates for the warehouse, inventory and side panels.
+# PNGs can replace normal/hover values at each control's declared size.
+ui:
+  match:
+    - "[regex]^永续王庭 · 个人仓库.*"
+    - "[regex]^永续王庭 · 拾取规则.*"
+  hide:
+    - hotbar
+    - experience_bar
+    - player_state
+  isHud: "false"
+  escClose: "true"
+  background: "true"
+  through: "false"
+  closeDied: "true"
+  screenScale: true
+  itemSize: "var.layout[2]"
+  action:
+    load: |-
+      var.layout = [1250, 807, 10]
+      var.resize = -> {
+        try {
+          fit = EternalCourtVault.layout()
+          if (fit != null) { var.layout = fit }
+        } catch (e) {}
+      }
+      var.integer = -> { return ("" + args[0]).replace('.0', '') }
+      var.shift = -> { return Keyboard.isKeyDown("LEFT_SHIFT") || Keyboard.isKeyDown("RIGHT_SHIFT") }
+      var.ready = false
+      var.preview = false
+      var.rules = false
+      var.mode = ""
+      var.title = ""
+      var.revision = -1
+      var.page = 1
+      var.pageOffset = 0
+      var.pageRows = 0
+      var.unlocked = 0
+      var.maxPages = 0
+      var.canPrev = false
+      var.canNext = false
+      var.isEmpty = false
+      var.category = ""
+      var.categories = {}
+      var.locked = {}
+      var.lockMode = false
+      var.renaming = false
+      var.searchDelay = null
+      var.sentQuery = ""
+      var.hint = ""
+      var.entries = null
+      var.cards = {}
+      var.cardsRevision = -2
+      var.gestureSide = -1
+      var.selected = {}
+      var.batch = ""
+      var.flightId = 0
+      var.flights = {}
+      var.maskedTargets = {}
+      var.updatePageRows = -> {
+        remaining = var.maxPages - var.pageOffset
+        rows = 0
+        while (remaining > 0 && rows < 5) {
+          rows = rows + 1
+          remaining = remaining - 4
+        }
+        var.pageRows = rows
+      }
+      var.slotScale = -> {
+        return var.maskedTargets[var.integer(args[0])] != null ? 0.01 : 0.90
+      }
+
+      var.resetGesture = -> {
+        var.gestureSide = -1
+        var.selected = {}
+        var.batch = ""
+      }
+      var.sendQuery = -> {
+        if (val.query == null || var.rules) { return }
+        value = val.query.getContent()
+        var.searchDelay = null
+        if (var.renaming) {
+          Packet.send("ec_vault", "RENAME_PAGE", var.integer(var.page), value)
+          var.renaming = false
+          val.query.setContent("")
+        } else {
+          if (value != var.sentQuery) {
+            var.sentQuery = value
+            Packet.send("ec_vault", "SEARCH", value)
+          }
+        }
+        val.query.setFocus(false)
+      }
+      var.resetQuery = -> {
+        var.searchDelay = null
+        var.renaming = false
+        var.sentQuery = ""
+        if (val.query != null) { val.query.setContent("") }
+      }
+      var.clickSlot = -> {
+        slot = args[0]
+        if (!var.ready) { return }
+        if (var.lockMode && slot >= 54 && slot < 81) {
+          Packet.send("ec_vault", "TOGGLE_LOCK_SLOT", var.integer(slot))
+          return
+        }
+        var.resetGesture()
+        if (!var.preview) { return }
+        if (var.shift()) {
+          carried = var.menu.getCarriedItemStack()
+          if (carried != null && carried.getCount() > 0) { return }
+          var.gestureSide = slot < 54 ? 0 : 1
+          key = var.integer(slot)
+          var.selected[key] = true
+          var.batch = key
+        } else {
+          if (var.rules || (var.preview && slot < 54)) {
+            Packet.send("ec_vault", "VIEW_CLICK", var.integer(var.revision), var.integer(slot))
+          }
+        }
+      }
+      var.enterSlot = -> {
+        slot = args[0]
+        side = slot < 54 ? 0 : 1
+        if (var.gestureSide != side || !var.shift() || Mouse.getEventButton() != 0) { return }
+        key = var.integer(slot)
+        if (var.selected[key] == true) { return }
+        var.selected[key] = true
+        var.batch = var.batch == "" ? key : var.batch + "," + key
+      }
+
+      var.syncCards = -> {
+        if (val.board == null || var.cardsRevision == var.revision) { return }
+        for (key in var.cards) { var.cards[key].remove() }
+        var.cards = {}
+        var.cardsRevision = var.revision
+        if (!var.preview || var.entries == null) { return }
+        for (entry in var.entries) {
+          key = var.integer(entry[0])
+          origin = val.board["slot" + key]
+          card = val.board.create("entryCard", "entry_" + key)
+          if (origin != null && card != null) {
+            card.position = [origin.x, origin.y]
+            card.slot = entry[0]
+            card.caption = entry[2]
+            card["icon"].slot = entry[0]
+            card["icon"].setItemIcon(entry[1])
+            var.cards[key] = card
+          }
+        }
+      }
+      var.fly = -> {
+        if (val.board == null) { return }
+        from = val.board["slot" + var.integer(args[0])]
+        to = val.board["slot" + var.integer(args[1])]
+        if (from == null || to == null || args[2] == null) { return }
+        var.flightId = var.flightId + 1
+        key = "flight_" + var.integer(var.flightId)
+        icon = val.board.create("flightIcon", key)
+        if (icon != null) {
+          icon.path = [from.x, from.y, to.x - from.x, to.y - from.y, args[3]]
+          icon.progress = Smooth(0, 1, 170)
+          icon.setItemIcon(args[2])
+          if (args[4]) {
+            icon.target = var.integer(args[1])
+            var.maskedTargets[icon.target] = key
+          }
+          var.flights[key] = icon
+        }
+      }
+      var.clearFlights = -> {
+        for (key in var.flights) { var.flights[key].remove() }
+        var.flights = {}
+        var.maskedTargets = {}
+      }
+    open: |-
+      var.menu = self
+      var.resize()
+      var.syncCards()
+      if (!var.ready) { Packet.send("ec_vault", "SYNC") }
+    resize: "var.resize()"
+    releaseLeft: |-
+      if (var.batch != "") {
+        Packet.send("ec_vault", "VIEW_SHIFT", var.integer(var.revision), var.batch)
+      }
+      var.resetGesture()
+    tick: |-
+      if (var.searchDelay != null && var.searchDelay.get() >= 1) { var.sendQuery() }
+      anyExpired = false
+      for (key in var.flights) {
+        if (var.flights[key].progress.get() >= 1) { anyExpired = true }
+      }
+      if (anyExpired) {
+        remaining = {}
+        for (key in var.flights) {
+          icon = var.flights[key]
+          if (icon.progress.get() >= 1) {
+            if (icon.target != null && var.maskedTargets[icon.target] == key) {
+              var.maskedTargets[icon.target] = null
+            }
+            icon.remove()
+          } else {
+            remaining[key] = icon
+          }
+        }
+        var.flights = remaining
+      }
+  packetHandler:
+    state: |-
+      modeChanged = var.mode != packet["viewMode"]
+      revisionChanged = var.revision != packet["viewRevision"]
+      if (revisionChanged) { var.resetGesture() }
+      if (modeChanged) {
+        var.lockMode = false
+        var.hint = ""
+        var.clearFlights()
+      }
+      var.ready = true
+      var.mode = packet["viewMode"]
+      var.rules = packet["isFilter"]
+      var.preview = var.rules || packet["isSearch"]
+      var.revision = packet["viewRevision"]
+      var.entries = packet["entries"]
+      var.title = packet["pageTitle"]
+      var.page = packet["page"]
+      var.unlocked = packet["unlockedPages"]
+      var.maxPages = packet["maxPages"]
+      if (var.page <= var.pageOffset || var.page > var.pageOffset + 20) {
+        var.pageOffset = 0
+        while (var.page > var.pageOffset + 20) { var.pageOffset = var.pageOffset + 20 }
+      }
+      var.updatePageRows()
+      var.canPrev = packet["canPrev"]
+      var.canNext = packet["canNext"]
+      var.isEmpty = packet["searchEmpty"]
+      var.category = packet["activeCategory"]
+      var.categories = packet["catUnlockedMap"]
+      var.locked = packet["lockedContainerMap"]
+      var.syncCards()
+    sortMotion: |-
+      if (var.preview || !var.ready || var.page != packet["page"]) { return }
+      for (move in packet["moves"]) {
+        item = var.menu.getSlotItemStack(var.integer(move[0]), "Container")
+        if (item != null && item.getCount() > 0) { var.fly(move[0], move[1], item.toJson(), false, true) }
+      }
+    viewMotion: |-
+      if (!var.preview || !var.ready) { return }
+      for (move in packet["moves"]) { var.fly(move[0], move[1], move[4], move[3] == 1, move[2] == 1) }
+controls:
+  adaptive:
+    type: Adaptive
+    attribute:
+      point: ~middle_center
+      width: "var.layout[0]"
+      height: "var.layout[1]"
+    children:
+      board:
+        type: Canvas
+        val: board
+        attribute:
+          point: ~middle_center
+          width: 766
+          height: 640
+        children:
+          searchPanel:
+            type: Texture
+            attribute: &panelStyle
+              x: 182
+              y: 12
+              width: 399
+              height: 50
+              normal: "~42,44,47"
+              visible: "!var.rules"
+              through: true
+            effect: &panelBorder
+              stroke:
+                width: 1
+                color: "~102,106,112"
+          storagePanel:
+            type: Texture
+            attribute:
+              <<: *panelStyle
+              x: 182
+              y: 68
+              height: 331
+              visible: true
+            effect: *panelBorder
+          inventoryPanel:
+            type: Texture
+            attribute:
+              <<: *panelStyle
+              x: 182
+              y: 407
+              height: 230
+              visible: true
+            effect: *panelBorder
+          modePanel:
+            type: Texture
+            attribute:
+              <<: *panelStyle
+              x: 12
+              y: 68
+              width: 162
+              height: 134
+              visible: true
+            effect: *panelBorder
+          pagesPanel:
+            type: Texture
+            attribute:
+              <<: *panelStyle
+              x: 12
+              y: 214
+              width: 162
+              height: "43 + var.pageRows * 34 + (var.maxPages > 20 ? 32 : 0)"
+            effect: *panelBorder
+          categoryPanel:
+            type: Texture
+            attribute:
+              <<: *panelStyle
+              x: 590
+              y: 68
+              width: 164
+              height: 223
+            effect: *panelBorder
+          query:
+            type: TextBox
+            val: query
+            attribute:
+              x: 194
+              y: 22
+              width: 236
+              height: 30
+              length: 36
+              background: "~30,32,35"
+              cursorColor: "~226,230,235"
+              emptyText: "var.renaming ? '输入页名' : '搜索所有页'"
+              visible: "!var.rules"
+            action:
+              textChange: |-
+                if (!var.renaming && !var.rules) { var.searchDelay = Smooth(0, 1, 280) }
+              keyPress: |-
+                if (self.keyCode == 257 || self.keyCode == 335 || self.keyCode == "ENTER") { var.sendQuery() }
+          previewBackground:
+            type: Texture
+            attribute:
+              x: 194
+              y: 109
+              width: 375
+              height: 248
+              normal: "~33,35,38"
+              visible: "var.preview"
+              through: true
+          sectionTitle:
+            type: Text
+            attribute:
+              x: 194
+              y: 78
+              width: 324
+              height: 24
+              texts: 'var.mode == "NORMAL" ? "仓库 · " + var.title : var.title'
+              fontSize: 21
+              through: true
+          pageLabel:
+            type: Text
+            attribute:
+              x: 24
+              y: 225
+              width: 146
+              height: 22
+              texts: "~仓库页"
+              fontSize: 18
+              visible: "!var.rules"
+              through: true
+          categoryLabel:
+            type: Text
+            attribute:
+              x: 597
+              y: 75
+              width: 145
+              height: 22
+              texts: "~分类"
+              fontSize: 18
+              visible: "!var.rules"
+              through: true
+          bagLabel:
+            type: Text
+            attribute:
+              x: 194
+              y: 410
+              width: 375
+              height: 17
+              texts: 'var.rules ? "点击背包物品添加规则" : "背包"'
+              fontSize: 17
+              through: true
+          status:
+            type: Text
+            attribute:
+              x: 194
+              y: 613
+              width: 375
+              height: 20
+              texts: "var.hint"
+              fontSize: 15
+              through: true
+          empty:
+            type: Text
+            attribute:
+              x: 194
+              y: 220
+              width: 375
+              height: 24
+              texts: "~没有匹配的物品"
+              visible: "var.isEmpty"
+              alignment: ~center
+              through: true
+          slot0:
+            type: Slot
+            attribute: &slotStyle
+              slotType: ~Container
+              width: 39
+              height: 38
+              itemScale: "var.slotScale(self.id)"
+              hover: "~93,103,117"
+              normal: "~62,67,73"
+              x: 194
+              y: 109
+              id: 0
+              visible: "!var.preview"
+            action: &slotInput
+              clickLeft: "var.clickSlot(self.id)"
+              enter: "var.enterSlot(self.id)"
+          slot1:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 236
+              y: 109
+              id: 1
+              visible: "!var.preview"
+            action: *slotInput
+          slot2:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 278
+              y: 109
+              id: 2
+              visible: "!var.preview"
+            action: *slotInput
+          slot3:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 320
+              y: 109
+              id: 3
+              visible: "!var.preview"
+            action: *slotInput
+          slot4:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 362
+              y: 109
+              id: 4
+              visible: "!var.preview"
+            action: *slotInput
+          slot5:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 404
+              y: 109
+              id: 5
+              visible: "!var.preview"
+            action: *slotInput
+          slot6:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 446
+              y: 109
+              id: 6
+              visible: "!var.preview"
+            action: *slotInput
+          slot7:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 488
+              y: 109
+              id: 7
+              visible: "!var.preview"
+            action: *slotInput
+          slot8:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 530
+              y: 109
+              id: 8
+              visible: "!var.preview"
+            action: *slotInput
+          slot9:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 194
+              y: 151
+              id: 9
+              visible: "!var.preview"
+            action: *slotInput
+          slot10:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 236
+              y: 151
+              id: 10
+              visible: "!var.preview"
+            action: *slotInput
+          slot11:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 278
+              y: 151
+              id: 11
+              visible: "!var.preview"
+            action: *slotInput
+          slot12:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 320
+              y: 151
+              id: 12
+              visible: "!var.preview"
+            action: *slotInput
+          slot13:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 362
+              y: 151
+              id: 13
+              visible: "!var.preview"
+            action: *slotInput
+          slot14:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 404
+              y: 151
+              id: 14
+              visible: "!var.preview"
+            action: *slotInput
+          slot15:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 446
+              y: 151
+              id: 15
+              visible: "!var.preview"
+            action: *slotInput
+          slot16:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 488
+              y: 151
+              id: 16
+              visible: "!var.preview"
+            action: *slotInput
+          slot17:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 530
+              y: 151
+              id: 17
+              visible: "!var.preview"
+            action: *slotInput
+          slot18:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 194
+              y: 193
+              id: 18
+              visible: "!var.preview"
+            action: *slotInput
+          slot19:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 236
+              y: 193
+              id: 19
+              visible: "!var.preview"
+            action: *slotInput
+          slot20:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 278
+              y: 193
+              id: 20
+              visible: "!var.preview"
+            action: *slotInput
+          slot21:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 320
+              y: 193
+              id: 21
+              visible: "!var.preview"
+            action: *slotInput
+          slot22:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 362
+              y: 193
+              id: 22
+              visible: "!var.preview"
+            action: *slotInput
+          slot23:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 404
+              y: 193
+              id: 23
+              visible: "!var.preview"
+            action: *slotInput
+          slot24:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 446
+              y: 193
+              id: 24
+              visible: "!var.preview"
+            action: *slotInput
+          slot25:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 488
+              y: 193
+              id: 25
+              visible: "!var.preview"
+            action: *slotInput
+          slot26:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 530
+              y: 193
+              id: 26
+              visible: "!var.preview"
+            action: *slotInput
+          slot27:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 194
+              y: 235
+              id: 27
+              visible: "!var.preview"
+            action: *slotInput
+          slot28:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 236
+              y: 235
+              id: 28
+              visible: "!var.preview"
+            action: *slotInput
+          slot29:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 278
+              y: 235
+              id: 29
+              visible: "!var.preview"
+            action: *slotInput
+          slot30:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 320
+              y: 235
+              id: 30
+              visible: "!var.preview"
+            action: *slotInput
+          slot31:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 362
+              y: 235
+              id: 31
+              visible: "!var.preview"
+            action: *slotInput
+          slot32:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 404
+              y: 235
+              id: 32
+              visible: "!var.preview"
+            action: *slotInput
+          slot33:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 446
+              y: 235
+              id: 33
+              visible: "!var.preview"
+            action: *slotInput
+          slot34:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 488
+              y: 235
+              id: 34
+              visible: "!var.preview"
+            action: *slotInput
+          slot35:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 530
+              y: 235
+              id: 35
+              visible: "!var.preview"
+            action: *slotInput
+          slot36:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 194
+              y: 277
+              id: 36
+              visible: "!var.preview"
+            action: *slotInput
+          slot37:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 236
+              y: 277
+              id: 37
+              visible: "!var.preview"
+            action: *slotInput
+          slot38:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 278
+              y: 277
+              id: 38
+              visible: "!var.preview"
+            action: *slotInput
+          slot39:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 320
+              y: 277
+              id: 39
+              visible: "!var.preview"
+            action: *slotInput
+          slot40:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 362
+              y: 277
+              id: 40
+              visible: "!var.preview"
+            action: *slotInput
+          slot41:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 404
+              y: 277
+              id: 41
+              visible: "!var.preview"
+            action: *slotInput
+          slot42:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 446
+              y: 277
+              id: 42
+              visible: "!var.preview"
+            action: *slotInput
+          slot43:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 488
+              y: 277
+              id: 43
+              visible: "!var.preview"
+            action: *slotInput
+          slot44:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 530
+              y: 277
+              id: 44
+              visible: "!var.preview"
+            action: *slotInput
+          slot45:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 194
+              y: 319
+              id: 45
+              visible: "!var.preview"
+            action: *slotInput
+          slot46:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 236
+              y: 319
+              id: 46
+              visible: "!var.preview"
+            action: *slotInput
+          slot47:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 278
+              y: 319
+              id: 47
+              visible: "!var.preview"
+            action: *slotInput
+          slot48:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 320
+              y: 319
+              id: 48
+              visible: "!var.preview"
+            action: *slotInput
+          slot49:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 362
+              y: 319
+              id: 49
+              visible: "!var.preview"
+            action: *slotInput
+          slot50:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 404
+              y: 319
+              id: 50
+              visible: "!var.preview"
+            action: *slotInput
+          slot51:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 446
+              y: 319
+              id: 51
+              visible: "!var.preview"
+            action: *slotInput
+          slot52:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 488
+              y: 319
+              id: 52
+              visible: "!var.preview"
+            action: *slotInput
+          slot53:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 530
+              y: 319
+              id: 53
+              visible: "!var.preview"
+            action: *slotInput
+          slot54:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 194
+              y: 427
+              id: 54
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot55:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 236
+              y: 427
+              id: 55
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot56:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 278
+              y: 427
+              id: 56
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot57:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 320
+              y: 427
+              id: 57
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot58:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 362
+              y: 427
+              id: 58
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot59:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 404
+              y: 427
+              id: 59
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot60:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 446
+              y: 427
+              id: 60
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot61:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 488
+              y: 427
+              id: 61
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot62:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 530
+              y: 427
+              id: 62
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot63:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 194
+              y: 469
+              id: 63
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot64:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 236
+              y: 469
+              id: 64
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot65:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 278
+              y: 469
+              id: 65
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot66:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 320
+              y: 469
+              id: 66
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot67:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 362
+              y: 469
+              id: 67
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot68:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 404
+              y: 469
+              id: 68
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot69:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 446
+              y: 469
+              id: 69
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot70:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 488
+              y: 469
+              id: 70
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot71:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 530
+              y: 469
+              id: 71
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot72:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 194
+              y: 511
+              id: 72
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot73:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 236
+              y: 511
+              id: 73
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot74:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 278
+              y: 511
+              id: 74
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot75:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 320
+              y: 511
+              id: 75
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot76:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 362
+              y: 511
+              id: 76
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot77:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 404
+              y: 511
+              id: 77
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot78:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 446
+              y: 511
+              id: 78
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot79:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 488
+              y: 511
+              id: 79
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot80:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 530
+              y: 511
+              id: 80
+              lock: "var.lockMode || var.rules || (var.preview && var.shift())"
+              normal: "var.locked[var.integer(self.id)] == true ? '112,101,78' : '62,67,73'"
+            action: *slotInput
+          slot81:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 194
+              y: 568
+              id: 81
+              lock: "var.rules || (var.preview && var.shift())"
+            action: *slotInput
+          slot82:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 236
+              y: 568
+              id: 82
+              lock: "var.rules || (var.preview && var.shift())"
+            action: *slotInput
+          slot83:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 278
+              y: 568
+              id: 83
+              lock: "var.rules || (var.preview && var.shift())"
+            action: *slotInput
+          slot84:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 320
+              y: 568
+              id: 84
+              lock: "var.rules || (var.preview && var.shift())"
+            action: *slotInput
+          slot85:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 362
+              y: 568
+              id: 85
+              lock: "var.rules || (var.preview && var.shift())"
+            action: *slotInput
+          slot86:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 404
+              y: 568
+              id: 86
+              lock: "var.rules || (var.preview && var.shift())"
+            action: *slotInput
+          slot87:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 446
+              y: 568
+              id: 87
+              lock: "var.rules || (var.preview && var.shift())"
+            action: *slotInput
+          slot88:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 488
+              y: 568
+              id: 88
+              lock: "var.rules || (var.preview && var.shift())"
+            action: *slotInput
+          slot89:
+            type: Slot
+            attribute:
+              <<: *slotStyle
+              x: 530
+              y: 568
+              id: 89
+              lock: "var.rules || (var.preview && var.shift())"
+            action: *slotInput
+          search:
+            type: Texture
+            attribute:
+              x: 434
+              y: 22
+              width: 60
+              height: 30
+              normal: "~60,64,70"
+              hover: "~81,89,100"
+              texts: "var.renaming ? \"保存\" : \"搜索\""
+              center: true
+              fontSize: 16
+              visible: "!var.rules"
+            action:
+              clickLeft: |-
+                var.sendQuery()
+          rename:
+            type: Texture
+            attribute:
+              x: 499
+              y: 22
+              width: 70
+              height: 30
+              normal: "~60,64,70"
+              hover: "~81,89,100"
+              texts: "var.renaming ? \"取消\" : \"改名\""
+              center: true
+              fontSize: 16
+              visible: "var.mode == \"NORMAL\""
+            action:
+              clickLeft: |-
+                var.renaming = !var.renaming
+                var.searchDelay = null
+                val.query.setContent(var.renaming ? var.title : "")
+                val.query.setFocus(var.renaming)
+          clearSearch:
+            type: Texture
+            attribute:
+              x: 499
+              y: 22
+              width: 70
+              height: 30
+              normal: "~60,64,70"
+              hover: "~81,89,100"
+              texts: "~清除"
+              center: true
+              fontSize: 16
+              visible: "var.preview && !var.rules"
+            action:
+              clickLeft: |-
+                var.resetQuery()
+                Packet.send("ec_vault", "RETURN_NORMAL")
+          close:
+            type: Texture
+            attribute:
+              x: 533
+              y: 77
+              width: 36
+              height: 24
+              normal: "~60,64,70"
+              hover: "~81,89,100"
+              texts: "~×"
+              center: true
+              fontSize: 16
+            action:
+              clickLeft: |-
+                Packet.send("ec_vault", "CLOSE")
+          page1:
+            type: Texture
+            attribute:
+              x: 24
+              y: 251
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 1 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 1 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 1)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 1 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 1
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page2:
+            type: Texture
+            attribute:
+              x: 61
+              y: 251
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 2 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 2 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 2)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 2 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 2
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page3:
+            type: Texture
+            attribute:
+              x: 98
+              y: 251
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 3 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 3 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 3)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 3 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 3
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page4:
+            type: Texture
+            attribute:
+              x: 135
+              y: 251
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 4 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 4 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 4)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 4 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 4
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page5:
+            type: Texture
+            attribute:
+              x: 24
+              y: 285
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 5 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 5 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 5)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 5 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 5
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page6:
+            type: Texture
+            attribute:
+              x: 61
+              y: 285
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 6 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 6 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 6)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 6 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 6
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page7:
+            type: Texture
+            attribute:
+              x: 98
+              y: 285
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 7 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 7 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 7)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 7 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 7
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page8:
+            type: Texture
+            attribute:
+              x: 135
+              y: 285
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 8 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 8 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 8)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 8 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 8
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page9:
+            type: Texture
+            attribute:
+              x: 24
+              y: 319
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 9 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 9 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 9)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 9 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 9
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page10:
+            type: Texture
+            attribute:
+              x: 61
+              y: 319
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 10 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 10 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 10)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 10 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 10
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page11:
+            type: Texture
+            attribute:
+              x: 98
+              y: 319
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 11 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 11 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 11)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 11 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 11
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page12:
+            type: Texture
+            attribute:
+              x: 135
+              y: 319
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 12 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 12 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 12)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 12 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 12
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page13:
+            type: Texture
+            attribute:
+              x: 24
+              y: 353
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 13 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 13 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 13)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 13 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 13
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page14:
+            type: Texture
+            attribute:
+              x: 61
+              y: 353
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 14 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 14 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 14)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 14 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 14
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page15:
+            type: Texture
+            attribute:
+              x: 98
+              y: 353
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 15 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 15 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 15)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 15 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 15
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page16:
+            type: Texture
+            attribute:
+              x: 135
+              y: 353
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 16 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 16 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 16)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 16 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 16
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page17:
+            type: Texture
+            attribute:
+              x: 24
+              y: 387
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 17 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 17 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 17)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 17 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 17
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page18:
+            type: Texture
+            attribute:
+              x: 61
+              y: 387
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 18 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 18 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 18)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 18 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 18
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page19:
+            type: Texture
+            attribute:
+              x: 98
+              y: 387
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 19 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 19 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 19)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 19 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 19
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          page20:
+            type: Texture
+            attribute:
+              x: 135
+              y: 387
+              width: 33
+              height: 29
+              normal: "var.pageOffset + 20 == var.page && !var.preview ? '92,105,123' : (var.pageOffset + 20 > var.unlocked ? '43,45,48' : '60,64,70')"
+              hover: "~81,89,100"
+              texts: "var.integer(var.pageOffset + 20)"
+              center: true
+              fontSize: 14
+              visible: "!var.rules && var.pageOffset + 20 <= var.maxPages"
+            action:
+              clickLeft: |-
+                target = var.pageOffset + 20
+                if (target <= var.unlocked) {
+                  var.resetQuery()
+                  Packet.send("ec_vault", "PAGE", var.integer(target))
+                }
+          backPages:
+            type: Texture
+            attribute:
+              x: 24
+              y: "253 + var.pageRows * 34"
+              width: 70
+              height: 28
+              normal: "~60,64,70"
+              hover: "~81,89,100"
+              texts: "~‹"
+              center: true
+              fontSize: 16
+              visible: "!var.rules && var.pageOffset > 0"
+            action:
+              clickLeft: |-
+                var.pageOffset = var.pageOffset - 20
+                var.updatePageRows()
+          morePages:
+            type: Texture
+            attribute:
+              x: 101
+              y: "253 + var.pageRows * 34"
+              width: 70
+              height: 28
+              normal: "~60,64,70"
+              hover: "~81,89,100"
+              texts: "~›"
+              center: true
+              fontSize: 16
+              visible: "!var.rules && var.pageOffset + 20 < var.maxPages"
+            action:
+              clickLeft: |-
+                var.pageOffset = var.pageOffset + 20
+                var.updatePageRows()
+          category0:
+            type: Texture
+            attribute:
+              x: 597
+              y: 109
+              width: 145
+              height: 30
+              normal: "var.mode == \"NORMAL\" ? '92,105,123' : '60,64,70'"
+              hover: "~81,89,100"
+              texts: "~全部"
+              center: true
+              fontSize: 16
+              visible: "!var.rules"
+            action:
+              clickLeft: |-
+                var.resetQuery()
+                Packet.send("ec_vault", "CATEGORY", "all")
+          category1:
+            type: Texture
+            attribute:
+              x: 597
+              y: 144
+              width: 145
+              height: 30
+              normal: "var.category == \"weapon\" ? '92,105,123' : '60,64,70'"
+              hover: "~81,89,100"
+              texts: "var.categories[\"weapon\"] == true ? \"武器\" : \"武器 · 未解锁\""
+              center: true
+              fontSize: 16
+              visible: "!var.rules"
+            action:
+              clickLeft: |-
+                var.resetQuery()
+                Packet.send("ec_vault", "CATEGORY", "weapon")
+          category2:
+            type: Texture
+            attribute:
+              x: 597
+              y: 179
+              width: 145
+              height: 30
+              normal: "var.category == \"material\" ? '92,105,123' : '60,64,70'"
+              hover: "~81,89,100"
+              texts: "var.categories[\"material\"] == true ? \"材料\" : \"材料 · 未解锁\""
+              center: true
+              fontSize: 16
+              visible: "!var.rules"
+            action:
+              clickLeft: |-
+                var.resetQuery()
+                Packet.send("ec_vault", "CATEGORY", "material")
+          category3:
+            type: Texture
+            attribute:
+              x: 597
+              y: 214
+              width: 145
+              height: 30
+              normal: "var.category == \"consumable\" ? '92,105,123' : '60,64,70'"
+              hover: "~81,89,100"
+              texts: "var.categories[\"consumable\"] == true ? \"消耗品\" : \"消耗品 · 未解锁\""
+              center: true
+              fontSize: 16
+              visible: "!var.rules"
+            action:
+              clickLeft: |-
+                var.resetQuery()
+                Packet.send("ec_vault", "CATEGORY", "consumable")
+          category4:
+            type: Texture
+            attribute:
+              x: 597
+              y: 249
+              width: 145
+              height: 30
+              normal: "var.category == \"misc\" ? '92,105,123' : '60,64,70'"
+              hover: "~81,89,100"
+              texts: "var.categories[\"misc\"] == true ? \"杂项\" : \"杂项 · 未解锁\""
+              center: true
+              fontSize: 16
+              visible: "!var.rules"
+            action:
+              clickLeft: |-
+                var.resetQuery()
+                Packet.send("ec_vault", "CATEGORY", "misc")
+          backToStorage:
+            type: Texture
+            attribute:
+              x: 24
+              y: 78
+              width: 147
+              height: 34
+              normal: "var.rules ? '60,64,70' : '92,105,123'"
+              hover: "~81,89,100"
+              texts: "~仓库"
+              center: true
+              fontSize: 16
+            action:
+              clickLeft: |-
+                Packet.send("ec_vault", var.rules ? "RETURN_VAULT" : "RETURN_NORMAL")
+          blacklist:
+            type: Texture
+            attribute:
+              x: 24
+              y: 118
+              width: 147
+              height: 34
+              normal: "var.mode == \"BLACKLIST\" ? '92,105,123' : '60,64,70'"
+              hover: "~81,89,100"
+              texts: "~黑名单"
+              center: true
+              fontSize: 16
+            action:
+              clickLeft: |-
+                var.searchDelay = null
+                Packet.send("ec_vault", "OPEN_BLACKLIST")
+              enter: "var.hint = \"阻止拾取匹配物品\""
+              leave: 'var.hint = ""'
+          whitelist:
+            type: Texture
+            attribute:
+              x: 24
+              y: 158
+              width: 147
+              height: 34
+              normal: "var.mode == \"WHITELIST\" ? '92,105,123' : '60,64,70'"
+              hover: "~81,89,100"
+              texts: "~白名单"
+              center: true
+              fontSize: 16
+            action:
+              clickLeft: |-
+                var.searchDelay = null
+                Packet.send("ec_vault", "OPEN_WHITELIST")
+              enter: "var.hint = \"匹配物品自动入库\""
+              leave: 'var.hint = ""'
+          sort:
+            type: Texture
+            attribute:
+              x: 194
+              y: 365
+              width: 57
+              height: 30
+              normal: "~60,64,70"
+              hover: "~81,89,100"
+              texts: "~整理"
+              center: true
+              fontSize: 16
+              visible: "var.mode == \"NORMAL\""
+            action:
+              clickLeft: |-
+                Packet.send("ec_vault", "SORT")
+          deposit:
+            type: Texture
+            attribute:
+              x: 256
+              y: 365
+              width: 69
+              height: 30
+              normal: "~60,64,70"
+              hover: "~81,89,100"
+              texts: "~全部存入"
+              center: true
+              fontSize: 16
+              visible: "var.mode == \"NORMAL\""
+            action:
+              clickLeft: |-
+                Packet.send("ec_vault", "DEPOSIT_ALL")
+              enter: "var.hint = \"存入未锁定的主背包物品\""
+              leave: 'var.hint = ""'
+          stack:
+            type: Texture
+            attribute:
+              x: 330
+              y: 365
+              width: 69
+              height: 30
+              normal: "~60,64,70"
+              hover: "~81,89,100"
+              texts: "~快速堆叠"
+              center: true
+              fontSize: 16
+              visible: "var.mode == \"NORMAL\""
+            action:
+              clickLeft: |-
+                Packet.send("ec_vault", "DEPOSIT_MATCH")
+          lock:
+            type: Texture
+            attribute:
+              x: 404
+              y: 365
+              width: 57
+              height: 30
+              normal: "~60,64,70"
+              hover: "~81,89,100"
+              texts: "var.lockMode ? \"完成\" : \"保护\""
+              center: true
+              fontSize: 16
+              visible: "var.mode == \"NORMAL\""
+            action:
+              clickLeft: |-
+                var.lockMode = !var.lockMode
+                var.resetGesture()
+              enter: "var.hint = \"选择主背包保护格\""
+              leave: 'var.hint = ""'
+          previous:
+            type: Texture
+            attribute:
+              x: 466
+              y: 365
+              width: 49
+              height: 30
+              normal: "var.canPrev ? '60,64,70' : '43,45,48'"
+              hover: "~81,89,100"
+              texts: "~‹"
+              center: true
+              fontSize: 16
+              visible: "!var.rules"
+            action:
+              clickLeft: |-
+                if (var.canPrev) { Packet.send("ec_vault", "PREV_PAGE") }
+          next:
+            type: Texture
+            attribute:
+              x: 520
+              y: 365
+              width: 49
+              height: 30
+              normal: "var.canNext ? '60,64,70' : '43,45,48'"
+              hover: "~81,89,100"
+              texts: "~›"
+              center: true
+              fontSize: 16
+              visible: "!var.rules"
+            action:
+              clickLeft: |-
+                if (var.canNext) { Packet.send("ec_vault", "NEXT_PAGE") }
+          clearFilter:
+            type: Texture
+            attribute:
+              x: 194
+              y: 365
+              width: 82
+              height: 30
+              normal: "~60,64,70"
+              hover: "~81,89,100"
+              texts: "~清空规则"
+              center: true
+              fontSize: 16
+              visible: "var.rules"
+            action:
+              clickLeft: |-
+                Packet.send("ec_vault", "CLEAR_FILTER")
+template:
+  entryCard:
+    type: Texture
+    attribute:
+      x: "self.position == null ? 0 : self.position[0]"
+      y: "self.position == null ? 0 : self.position[1]"
+      width: 39
+      height: 38
+      normal: "~65,70,77"
+      hover: "~93,103,117"
+      visible: "var.preview && self.position != null"
+    action:
+      clickLeft: "var.clickSlot(self.slot)"
+      enter: |-
+        var.enterSlot(self.slot)
+        var.hint = var.rules ? self.caption : ("来源 · 第 " + var.integer(self.caption) + " 页")
+      leave: 'var.hint = ""'
+    children:
+      icon:
+        type: Slot
+        attribute:
+          slotType: ~Icon
+          width: 39
+          height: 38
+          through: true
+          lock: true
+          itemScale: "self.slot == null ? 0.90 : var.slotScale(self.slot)"
+  flightIcon:
+    type: Slot
+    attribute:
+      slotType: ~Icon
+      width: 39
+      height: 38
+      x: "self.path == null ? 0 : self.path[0] + self.path[2] * self.progress.get()"
+      y: "self.path == null ? 0 : self.path[1] + self.path[3] * self.progress.get()"
+      visible: "self.progress != null && self.progress.get() < 1"
+      itemScale: "self.path != null && self.path[4] ? 0.9 * (1 - self.progress.get()) : 0.90"
+      overwriteText: "~ "
+      through: true
+      lock: true

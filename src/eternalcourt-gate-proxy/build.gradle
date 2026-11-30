@@ -1,0 +1,46 @@
+plugins {
+    id 'java'
+    id 'com.gradleup.shadow' version '8.3.8'
+}
+
+group = 'cn.eternalcourt'
+version = '1.0.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+repositories {
+    maven { url 'https://maven.aliyun.com/repository/public' }
+    mavenCentral()
+}
+
+dependencies {
+    compileOnly files('../../cluster/proxy/velocity.jar')
+    compileOnly files('../../cluster/proxy/plugins/limboapi-1.1.26.jar')
+    implementation 'org.mariadb.jdbc:mariadb-java-client:3.5.3'
+    implementation 'com.zaxxer:HikariCP:5.1.0'
+    implementation 'org.mindrot:jbcrypt:0.4'
+    implementation 'org.yaml:snakeyaml:2.2'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+shadowJar {
+    archiveBaseName.set('EternalCourtGate-Velocity')
+    archiveClassifier.set('')
+    relocate 'com.zaxxer.hikari', 'cn.eternalcourt.gate.libs.hikari'
+    relocate 'org.mariadb.jdbc', 'cn.eternalcourt.gate.libs.mariadb'
+    relocate 'org.mindrot.jbcrypt', 'cn.eternalcourt.gate.libs.jbcrypt'
+    relocate 'org.yaml.snakeyaml', 'cn.eternalcourt.gate.libs.snakeyaml'
+    mergeServiceFiles()
+}
+
+build.dependsOn shadowJar

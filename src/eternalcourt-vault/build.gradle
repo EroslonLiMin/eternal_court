@@ -1,0 +1,49 @@
+plugins {
+    id 'java'
+    id 'com.gradleup.shadow' version '8.3.8'
+}
+
+group = 'cn.eternalcourt'
+version = '1.0.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+repositories {
+    maven { url 'https://maven.aliyun.com/repository/public' }
+    maven { url 'https://repo.papermc.io/repository/maven-public/' }
+    mavenCentral()
+}
+
+dependencies {
+    compileOnly 'io.papermc.paper:paper-api:1.20.1-R0.1-SNAPSHOT'
+    compileOnly files('../../cluster/servers/zone-a/plugins/PlaceholderAPI-2.11.5.jar')
+    compileOnly files('../../cluster/servers/zone-a/plugins/ArcartX-2.10.100.jar')
+    compileOnly files('../../cluster/downloads/overture-1.0.3.jar')
+    implementation 'org.mariadb.jdbc:mariadb-java-client:3.5.3'
+    implementation 'com.zaxxer:HikariCP:5.1.0'
+    implementation 'redis.clients:jedis:5.1.3'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+shadowJar {
+    archiveBaseName.set('EternalCourtVault')
+    archiveClassifier.set('')
+    relocate 'com.zaxxer.hikari', 'cn.eternalcourt.vault.libs.hikari'
+    relocate 'org.mariadb.jdbc', 'cn.eternalcourt.vault.libs.mariadb'
+    relocate 'redis.clients.jedis', 'cn.eternalcourt.vault.libs.jedis'
+    relocate 'org.apache.commons.pool2', 'cn.eternalcourt.vault.libs.pool2'
+    relocate 'org.json', 'cn.eternalcourt.vault.libs.json'
+    mergeServiceFiles()
+}
+
+build.dependsOn shadowJar

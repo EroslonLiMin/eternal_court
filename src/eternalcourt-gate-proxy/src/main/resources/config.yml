@@ -1,0 +1,34 @@
+# EternalCourtGate - 代理层统一登录与选区配置
+database:
+  host: "127.0.0.1"
+  port: 3306
+  database: "ec_auth"
+  username: "ec_admin"
+  password: ""
+  max-pool-size: 6
+  min-idle: 2
+
+auth:
+  timeout-seconds: 120
+  min-password-length: 4
+  max-password-length: 64
+  max-login-attempts: 5
+  lockout-seconds: 180
+  allow-fallback-chat-login: true
+  fallback-delay-seconds: 3
+
+# 负载分级百分比阈值（不向客户端暴露具体在线人数）
+load-thresholds:
+  normal-percent: 50
+  busy-percent: 80
+  full-percent: 100
+
+zones:
+  - id: "zone-a"
+    name: "一区 · 初始王庭"
+    max-players: 80
+    enabled: true
+  - id: "zone-b"
+    name: "二区 · 永续分线"
+    max-players: 80
+    enabled: true

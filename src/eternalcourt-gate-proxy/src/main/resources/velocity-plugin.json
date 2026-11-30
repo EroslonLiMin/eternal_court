@@ -1,0 +1,11 @@
+{
+  "id": "eternalcourt-gate",
+  "name": "EternalCourtGate",
+  "version": "1.0.0",
+  "description": "Zero-overhead full-screen login and zone selector gate for EternalCourt",
+  "authors": ["EternalCourt"],
+  "dependencies": [
+    { "id": "limboapi", "optional": false }
+  ],
+  "main": "cn.eternalcourt.gate.EternalCourtGate"
+}

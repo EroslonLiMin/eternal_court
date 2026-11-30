@@ -1,0 +1,21 @@
+# Overture 品质发光配置
+# color 填写 Bukkit ChatColor 枚举名（大小写不敏感）
+# 完整颜色列表: WHITE, BLACK, DARK_GRAY, GRAY,
+#   RED, DARK_RED, GOLD, YELLOW,
+#   GREEN, DARK_GREEN, AQUA, DARK_AQUA,
+#   BLUE, DARK_BLUE, LIGHT_PURPLE, DARK_PURPLE
+
+COMMON:
+  color: WHITE
+
+UNCOMMON:
+  color: GREEN
+
+RARE:
+  color: AQUA
+
+EPIC:
+  color: BLUE
+
+LEGENDARY:
+  color: GOLD

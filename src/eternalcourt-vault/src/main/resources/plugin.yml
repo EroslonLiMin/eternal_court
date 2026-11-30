@@ -1,0 +1,19 @@
+name: EternalCourtVault
+version: 1.0.0
+main: cn.eternalcourt.vault.EternalCourtVault
+api-version: '1.20'
+authors: [EternalCourt]
+description: Cross-server anti-dupe categorized warehouse with configurable pages and ArcartX/PAPI hooks
+softdepend: [HuskSync, PlaceholderAPI, ArcartX, Overture]
+commands:
+  ecvault:
+    description: 打开跨服个人仓库或执行仓库管理指令
+    aliases: [vault, ck, warehouse]
+    usage: /ck [页码] | /ecvault admin <setpages|addpages|unlockcat|lockcat|info|reload>
+permissions:
+  ecvault.use:
+    description: 允许打开个人跨服仓库
+    default: true
+  ecvault.admin:
+    description: 允许管理玩家仓库页数与分类解锁状态
+    default: op

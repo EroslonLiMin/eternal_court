@@ -1,0 +1,5 @@
+# 永续王庭 - ArcartX 仓库快捷键脚本（供 simple_key/ec_vault_key.yml 调用）
+执行仓库命令:
+  type: "normal"
+  script: |
+    player.performCommand(args.getString("command"));

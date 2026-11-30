@@ -1,0 +1,27 @@
+update:
+  # 玩家加入时检查背包物品更新
+  check-on-join: true
+  # 拾取物品时检查更新
+  check-on-pickup: true
+  # 切换手持物品时检查更新
+  check-on-switch: true
+  # 定时检查周期 (tick, 20 tick = 1 秒)
+  async-tick-period: 100
+durability:
+  # 耐久条显示格式, 可用变量: %symbol% %current% %max% %percent%
+  display: "&8[ &f%symbol% &8]"
+  display-symbol:
+    full: "◆"
+    empty: "◇"
+  # 耐久条最大格数
+  scale: 20
+rarity:
+  # 是否启用品质发光效果
+  enabled: true
+drop-label:
+  # 是否启用掉落物名称标签
+  enabled: true
+  # 标签位置同步周期 (tick, 20 tick = 1 秒)，值越小越同步越及时，值越大性能越好
+  update-interval: 2
+  # 物品未指定 drop-label 时使用的默认样式 ID，对应 drop-labels.yml
+  default-style: "default"

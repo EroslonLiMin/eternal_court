@@ -1,0 +1,14 @@
+bind 127.0.0.1
+port 6379
+protected-mode yes
+requirepass REPLACE_WITH_REDIS_PASSWORD
+timeout 0
+tcp-keepalive 300
+databases 16
+save 300 10
+save 60 1000
+appendonly yes
+appendfilename "appendonly.aof"
+dir ./
+maxmemory 256mb
+maxmemory-policy noeviction

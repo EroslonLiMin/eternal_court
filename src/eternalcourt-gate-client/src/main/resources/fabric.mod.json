@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "eternalcourt_gate",
+  "version": "1.0.0",
+  "name": "EternalCourt Gate UI",
+  "description": "Full-screen login and zone selector UI for EternalCourt Velocity network (resource-pack skinnable)",
+  "authors": ["EternalCourt"],
+  "environment": "client",
+  "mixins": ["eternalcourt_gate.mixins.json"],
+  "entrypoints": {
+    "client": [
+      "cn.eternalcourt.gateclient.EternalCourtGateClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "1.20.1",
+    "fabric-api": "*"
+  }
+}

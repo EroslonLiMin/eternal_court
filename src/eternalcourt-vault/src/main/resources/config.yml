@@ -1,0 +1,29 @@
+# EternalCourtVault - 跨服分类仓库配置
+server-id: "zone-a"
+
+database:
+  host: "127.0.0.1"
+  port: 3306
+  database: "ec_vault"
+  username: "ec_admin"
+  password: ""
+  max-pool-size: 6
+  min-idle: 2
+
+redis:
+  host: "127.0.0.1"
+  port: 6379
+  password: ""
+  lock-ttl-ms: 15000
+
+vault:
+  # 服主可自由配置玩家仓库允许达到的最大总页数（每页 45 格物品位）
+  max-pages: 10
+  # 新玩家默认解锁的初始页数
+  default-unlocked-pages: 2
+  # 默认不赠送任何分类，后续由商城/NPC 调用 VaultAPI 或管理指令购买解锁
+  default-unlocked-categories: []
+  # 自动保存周期（秒）
+  auto-save-interval-seconds: 30
+  # 容器标题前缀（用于 ArcartX ui.match 匹配换肤）
+  gui-title-prefix: "永续王庭 · 个人仓库"

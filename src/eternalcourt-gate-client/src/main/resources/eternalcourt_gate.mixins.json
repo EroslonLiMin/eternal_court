@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "cn.eternalcourt.gateclient.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["VaultScreenMixin"],
+  "injectors": {"defaultRequire": 1}
+}

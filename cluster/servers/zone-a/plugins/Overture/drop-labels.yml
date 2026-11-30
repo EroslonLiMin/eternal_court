@@ -1,0 +1,27 @@
+default:
+  height: 0.8
+  format: "%name%%amount%"
+  amount-format: " &fx%amount%"
+  text-display:
+    billboard: CENTER
+    shadow: true
+    background:
+      mode: TRANSPARENT
+      argb: "0,0,0,0"
+  armor-stand:
+    small: true
+    marker: true
+
+legendary:
+  height: 1.0
+  format: "&6✦ %name%%amount%"
+  amount-format: " &7x%amount%"
+  text-display:
+    billboard: CENTER
+    shadow: true
+    background:
+      mode: TRANSPARENT
+      argb: "0,0,0,0"
+  armor-stand:
+    small: true
+    marker: true

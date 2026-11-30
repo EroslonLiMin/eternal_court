@@ -1,0 +1,58 @@
+# 语言文件
+language: 'zh_CN'
+
+# 默认称号
+default: "&7萌新"
+
+# 称号存储时前后缀(创建称号时会直接保存到称号里)
+prefixBrackets: ""
+suffixBrackets: ""
+
+# 显示时前后缀(只在显示时拼接,不会真的保存到称号中)
+displayPrefix: "&f[ "
+displaySuffix: " &f]"
+
+# 聊天显示称号
+isChat: false
+
+# 聊天显示称号格式(就是那个称号与名字之间的空格)
+isChatFormat: " "
+
+# tab列表和玩家头顶称号前缀 需PlayerScoreboard
+isTabPrefix: false
+
+# tab列表和玩家头顶称号后缀 需PlayerScoreboard
+isTabSuffix: false
+
+# 切换称号的冷却时间,单位秒 -设置0为关闭该功能
+togglesCoolDown: 1
+
+# 是否开启称号buff功能，可选true/false。true情况下，称号buff会正常加载，false情况下，称号buff全部无效(可用于一些大厅服或者特殊rpg服)
+isEnableBuff: true
+
+# 是否开启自动使用, 可选true/false。true情况下，玩家获取到新称号会放到仓库并自动使用,false情况下，玩家获取到新称号只会放到仓库不会自动使用
+isAutoUse: false
+
+# 登录后延迟处理称号属性,单位秒
+loginDelay: 1
+
+# 玩家自定义称号长度限制
+customLength: 16
+
+# 禁用buff的世界(不设置默认不启用)
+disabledBuffWorld: [ ]
+
+# 完全版本签名验证
+sign: '123456'
+
+# 是否开启更新提醒,建议开启
+isCheckUpdate: true
+
+# op 登录时候是否发送更新提醒
+isCheckUpdateToOpMsg: true
+
+# 每日全量备份数据到 backUp 目录
+backUp: false
+
+# 备份时间
+backUpTime: "00:00"

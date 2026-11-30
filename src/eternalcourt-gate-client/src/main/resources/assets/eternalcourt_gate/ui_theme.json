@@ -1,0 +1,29 @@
+{
+  "title": "永续王庭",
+  "subtitleLogin": "身份验证 · 请选择进入分区",
+  "subtitleRegister": "新玩家注册 · 设置密码并选择分区",
+  "panelWidth": 280,
+  "panelHeight": 236,
+  "panelHeightRegister": 268,
+  "titleColor": "0xF5D57A",
+  "subtitleColor": "0xA8B2C8",
+  "labelColor": "0xD0D8E8",
+  "accentColor": "0xD4AF37",
+  "inputBgColor": "0xE010141F",
+  "inputBorderColor": "0xFF4A556E",
+  "readonlyBgColor": "0xCC181C26",
+  "dropdownBgColor": "0xF5141824",
+  "dropdownHoverColor": "0xFF28324A",
+  "statusColors": {
+    "IDLE": "0x55FF55",
+    "NORMAL": "0xFFE066",
+    "BUSY": "0xFF9933",
+    "FULL": "0xFF5555",
+    "OFFLINE": "0x888888"
+  },
+  "textures": {
+    "background": "eternalcourt_gate:textures/gui/bg.png",
+    "panel": "eternalcourt_gate:textures/gui/panel.png",
+    "logo": "eternalcourt_gate:textures/gui/logo.png"
+  }
+}

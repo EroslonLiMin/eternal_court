@@ -1,0 +1,114 @@
+# 仓库物品分类规则。Overture 物品可按精确 ID 指定分类，其余物品按材质、名称和 Lore 匹配。
+# 玩家默认未解锁分类，需通过后续商城购买或 /ecvault admin unlockcat 解锁
+categories:
+  weapon:
+    name: "武器装备"
+    icon: "IRON_SWORD"
+    slot: 46
+    materials:
+      - "*_SWORD"
+      - "*_AXE"
+      - "*_HELMET"
+      - "*_CHESTPLATE"
+      - "*_LEGGINGS"
+      - "*_BOOTS"
+      - "BOW"
+      - "CROSSBOW"
+      - "TRIDENT"
+      - "SHIELD"
+    overture-ids:
+      - "prismatic_blade"
+      - "vanguard_crown"
+      - "vanguard_plate"
+      - "vanguard_leggings"
+      - "vanguard_boots"
+      - "vanguard_sigil_fire"
+      - "vanguard_sigil_ice"
+      - "vanguard_sigil_storm"
+    item-keywords:
+      - "weapon"
+      - "sword"
+      - "staff"
+      - "bow"
+      - "armor"
+      - "equip"
+    lore-keywords:
+      - "攻击力"
+      - "暴击"
+      - "防御"
+      - "物理伤害"
+      - "魔法伤害"
+      - "武器"
+      - "装备"
+  material:
+    name: "锻造材料"
+    icon: "AMETHYST_SHARD"
+    slot: 47
+    materials:
+      - "*_INGOT"
+      - "*_ORE"
+      - "*_NUGGET"
+      - "DIAMOND"
+      - "EMERALD"
+      - "AMETHYST_SHARD"
+      - "NETHER_STAR"
+      - "BLAZE_ROD"
+      - "ECHO_SHARD"
+    overture-ids:
+      - "arcane_ruby"
+      - "ember_core"
+      - "frost_core"
+      - "storm_core"
+      - "bulwark_core"
+      - "universal_prism"
+      - "piercing_quartz"
+      - "refined_crystal"
+      - "protection_scroll"
+      - "stabilizer"
+      - "gem_extractor"
+      - "defense_socket_drill"
+      - "elemental_socket_drill"
+      - "universal_socket_drill"
+    item-keywords:
+      - "mat"
+      - "ore"
+      - "gem"
+      - "crystal"
+      - "stone"
+      - "soul"
+    lore-keywords:
+      - "材料"
+      - "锻造"
+      - "强化"
+      - "宝石"
+      - "晶石"
+      - "碎片"
+  consumable:
+    name: "消耗品"
+    icon: "POTION"
+    slot: 48
+    materials:
+      - "POTION"
+      - "SPLASH_POTION"
+      - "LINGERING_POTION"
+      - "GOLDEN_APPLE"
+      - "ENCHANTED_GOLDEN_APPLE"
+      - "COOKED_*"
+      - "BREAD"
+    item-keywords:
+      - "potion"
+      - "food"
+      - "scroll"
+      - "buff"
+      - "consumable"
+    lore-keywords:
+      - "消耗品"
+      - "恢复"
+      - "药水"
+      - "卷轴"
+      - "使用后"
+  misc:
+    name: "其他杂物"
+    icon: "CHEST"
+    slot: 50
+    catch-all: true

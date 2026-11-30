@@ -1,0 +1,46 @@
+# EternalCourt Velocity Proxy Configuration
+config-version = "2.7"
+bind = "127.0.0.1:25565"
+motd = "<gold><bold>永续王庭</bold></gold> <gray>|</gray> <aqua>1.20.1 多区互通群组服</aqua>"
+show-max-players = 200
+online-mode = false
+force-key-authentication = false
+prevent-client-proxy-connections = false
+player-info-forwarding-mode = "modern"
+forwarding-secret-file = "forwarding.secret"
+announce-forge = false
+kick-existing-players = false
+ping-passthrough = "DISABLED"
+enable-player-address-logging = true
+
+[servers]
+zone-a = "127.0.0.1:25566"
+zone-b = "127.0.0.1:25567"
+try = [
+    "zone-a",
+    "zone-b"
+]
+
+[forced-hosts]
+
+[advanced]
+compression-threshold = 256
+compression-level = -1
+login-ratelimit = 3000
+connection-timeout = 5000
+read-timeout = 30000
+haproxy-protocol = false
+tcp-fast-open = false
+bungee-plugin-message-channel = true
+show-ping-requests = false
+failover-on-unexpected-server-disconnect = true
+announce-proxy-commands = true
+log-command-executions = false
+log-player-connections = true
+accepts-transfers = false
+
+[query]
+enabled = false
+port = 25577
+map = "EternalCourt"
+show-plugins = false

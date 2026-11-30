@@ -1,0 +1,10 @@
+schema: 1
+id: eternal_court_player_baseline
+name: 王庭基础属性
+modifiers:
+  max_health:
+    operation: add
+    value: 80
+  movement_speed:
+    operation: add
+    value: 0.025
